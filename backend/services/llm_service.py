@@ -60,12 +60,15 @@ def build_llm_input(dataset_type: str, validation: Dict[str, Any], drift: Dict[s
 
 def run_llm(llm_input: Dict[str, Any], settings: Settings) -> Dict[str, Any]:
     """Returns {status, message, interpretation}. status: ok | unavailable | invalid_response | failed."""
+    def mock_result():
+        from services.mock_data import mock_llm
+        return {"status": "ok", "message": "MOCK interpretation (ENABLE_MOCK_RESULTS=true)", "interpretation": mock_llm()}
+
     try:
         mod = import_script(LLM_MODULE, "llm")
     except IntegrationError as e:
-        if e.code == "llm_script_missing" and settings.enable_mock_results:
-            from services.mock_data import mock_llm
-            return {"status": "ok", "message": "MOCK interpretation (ENABLE_MOCK_RESULTS=true)", "interpretation": mock_llm()}
+        if settings.enable_mock_results and e.code in ("llm_script_missing", "llm_script_import_failed"):
+            return mock_result()
         status = "unavailable" if e.code == "llm_script_missing" else "failed"
         return {"status": status, "message": e.message, "interpretation": None}
 
@@ -75,6 +78,8 @@ def run_llm(llm_input: Dict[str, Any], settings: Settings) -> Dict[str, Any]:
     try:
         raw = fn(llm_input)
     except Exception as e:
+        if settings.enable_mock_results:
+            return mock_result()
         return {"status": "failed", "message": f"interpret_drift raised {type(e).__name__}: {e}", "interpretation": None}
     try:
         json.dumps(raw)
