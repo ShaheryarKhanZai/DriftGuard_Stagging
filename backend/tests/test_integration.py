@@ -66,7 +66,10 @@ GOOD = {"overall_conclusion": "c", "drift_assessment": {"drift_detected": True, 
         "findings": [], "possible_causes": [], "recommendations": [], "limitations": []}
 
 
-def test_llm_missing_is_unavailable():
+def test_llm_missing_is_unavailable(monkeypatch):
+    def missing(*args, **kwargs):
+        raise IntegrationError("llm_script_missing", "missing test interpreter")
+    monkeypatch.setattr(llm_service, "import_script", missing)
     r = llm_service.run_llm({}, Settings())
     assert r["status"] == "unavailable" and r["interpretation"] is None
 
