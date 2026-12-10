@@ -16,7 +16,7 @@ def test_health_and_types():
     c = TestClient(create_app())
     h = c.get("/api/health").json()
     assert h["status"] == "ok" and h["mock_enabled"] is False
-    assert h["llm_script"] is False and all(h["drift_scripts"].values())
+    assert h["llm_script"] is True and all(h["drift_scripts"].values())
     assert len(c.get("/api/dataset-types").json()) == 5
 
 
