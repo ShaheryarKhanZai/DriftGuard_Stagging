@@ -1,10 +1,10 @@
 // One place for chart colours so every chart matches the UI.
-export const REF = "#7aa2ff";
-export const PROD = "#ff6aa8";
-export const PALETTE = ["#b28cff", "#5fe3c0", "#ffc26a", "#8be0ff", "#ff8a7a", "#a3e635"];
-export const INK = "#e6e6f2";
-export const MUTED = "#8b8ba3";
-export const GRID = "rgba(255,255,255,0.07)";
+export const REF = "#2563eb";
+export const PROD = "#ea580c";
+export const PALETTE = ["#7c3aed", "#0d9488", "#ca8a04", "#0891b2", "#dc2626", "#65a30d"];
+export const INK = "#1f2937";
+export const MUTED = "#6b7280";
+export const GRID = "rgba(17,24,39,0.08)";
 
 // Colours matplotlib used in the drift models (reference = blue, production = orange).
 const MPL_REF = "#1f77b4";

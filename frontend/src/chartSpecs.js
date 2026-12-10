@@ -7,7 +7,7 @@ export function baseLayout(extra = {}) {
     paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
     font: { family: "Inter, system-ui, sans-serif", size: 11, color: INK },
     margin: { l: 48, r: 14, t: 28, b: 40 },
-    hoverlabel: { bgcolor: "#14141f", bordercolor: "rgba(255,255,255,.15)", font: { color: INK, size: 12 } },
+    hoverlabel: { bgcolor: "#111827", bordercolor: "#111827", font: { color: "#ffffff", size: 12 } },
     legend: { orientation: "h", y: 1.14, x: 0, font: { size: 10, color: MUTED } },
     xaxis: { ...baseAxis }, yaxis: { ...baseAxis },
     ...extra,
@@ -31,8 +31,8 @@ export function seriesFigure({ x = [], series = {}, type = "line", xLabel, yLabe
   return { data, layout, height: 270 };
 }
 
-const SEQ = [[0, "#0b0b16"], [0.35, "#4b3bd1"], [0.7, "#c05cff"], [1, "#ffc26a"]];
-const DIV = [[0, "#6aa7ff"], [0.5, "#0e0e18"], [1, "#ff6aa8"]];
+const SEQ = [[0, "#f1f5f9"], [0.35, "#93c5fd"], [0.7, "#2563eb"], [1, "#1e3a8a"]];
+const DIV = [[0, "#2563eb"], [0.5, "#f8fafc"], [1, "#ea580c"]];
 
 /** One matplotlib-derived panel spec (see backend _figspec.py) -> plotly figure. */
 export function panelFigure(panel) {
@@ -60,10 +60,10 @@ export function panelFigure(panel) {
       data.push({ type: "heatmap", z: s.z, x: s.x, y: s.y, zmin: s.zmin ?? undefined, zmax: s.zmax ?? undefined, colorscale: diverging ? DIV : SEQ,
         colorbar: { thickness: 8, len: 0.9, tickfont: { size: 9, color: MUTED }, outlinewidth: 0 }, hoverongaps: false });
     } else if (s.type === "vline") {
-      shapes.push({ type: "line", x0: s.x, x1: s.x, yref: "paper", y0: 0, y1: 1, line: { color: "#ffc26a", width: 1.2, dash: "dash" } });
-      if (s.name) annotations.push({ x: s.x, y: 1, yref: "paper", text: s.name, showarrow: false, font: { size: 9, color: "#ffc26a" }, yanchor: "bottom" });
+      shapes.push({ type: "line", x0: s.x, x1: s.x, yref: "paper", y0: 0, y1: 1, line: { color: "#b45309", width: 1.2, dash: "dash" } });
+      if (s.name) annotations.push({ x: s.x, y: 1, yref: "paper", text: s.name, showarrow: false, font: { size: 9, color: "#b45309" }, yanchor: "bottom" });
     } else if (s.type === "hline") {
-      shapes.push({ type: "line", y0: s.y, y1: s.y, xref: "paper", x0: 0, x1: 1, line: { color: "#ffc26a", width: 1.2, dash: "dash" } });
+      shapes.push({ type: "line", y0: s.y, y1: s.y, xref: "paper", x0: 0, x1: 1, line: { color: "#b45309", width: 1.2, dash: "dash" } });
     }
   });
 

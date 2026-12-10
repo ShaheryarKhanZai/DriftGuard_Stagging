@@ -130,6 +130,17 @@ def get_report(job_id: str):
     return job["report"]
 
 
+@router.get("/jobs/{job_id}/partial")
+def get_partial_report(job_id: str):
+    """Drift results without the LLM interpretation. Ready before the job completes."""
+    if pipeline.get_job(job_id) is None:
+        raise HTTPException(404, detail={"code": "job_not_found", "message": "Job not found or expired"})
+    partial = pipeline.get_partial(job_id)
+    if partial is None:
+        raise HTTPException(409, detail={"code": "partial_not_ready", "message": "Drift results are not ready yet"})
+    return partial
+
+
 class FeedbackIn(BaseModel):
     rating: str = Field(pattern="^(up|down)$")
     comment: Optional[str] = Field(default=None, max_length=500)

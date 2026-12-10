@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createJob, getHealth, getJob } from "./services/api.js";
+import { createJob, getHealth, getJob, getPartial } from "./services/api.js";
 import ProcessingPage from "./pages/ProcessingPage.jsx";
 import ResultsPage from "./pages/ResultsPage.jsx";
 import UploadPage from "./pages/UploadPage.jsx";
@@ -10,6 +10,8 @@ export default function App() {
   const [step, setStep] = useState("upload");
   const [job, setJob] = useState(null);
   const [jobId, setJobId] = useState(null);
+  const [partial, setPartial] = useState(null);   // report without the LLM part
+  const gotPartial = useRef(false);
   const [uploadPct, setUploadPct] = useState(0);
   const [error, setError] = useState(null);
   const [backendDown, setBackendDown] = useState(false);
@@ -28,6 +30,16 @@ export default function App() {
         const j = await getJob(jobId);
         if (stop) return;
         setJob(j);
+        // Drift results are ready: show them now, the LLM part keeps loading in its own section.
+        if (j.partial_ready && !gotPartial.current) {
+          gotPartial.current = true;
+          try {
+            const p = await getPartial(jobId);
+            if (stop) return;
+            setPartial(p);
+            setStep("results");
+          } catch { gotPartial.current = false; }
+        }
         if (j.status === "completed") { setStep("results"); return; }
         if (j.status === "failed") return;
       } catch (e) {
@@ -42,7 +54,7 @@ export default function App() {
   }, [jobId]);
 
   const run = async (type, ref, prod) => {
-    setError(null); setJob(null); setJobId(null); setUploadPct(0); setStep("processing");
+    setError(null); setJob(null); setJobId(null); setPartial(null); gotPartial.current = false; setUploadPct(0); setStep("processing");
     try {
       const { job_id } = await createJob(type, ref, prod, setUploadPct);
       setJobId(job_id);
@@ -50,7 +62,8 @@ export default function App() {
       setError(e.message);
     }
   };
-  const reset = () => { setStep("upload"); setJob(null); setJobId(null); };
+  const reset = () => { setStep("upload"); setJob(null); setJobId(null); setPartial(null); gotPartial.current = false; };
+  const report = job?.report || partial;
 
   return (
     <div className="app">
@@ -66,7 +79,7 @@ export default function App() {
       <main>
         {step === "upload" && <UploadPage onRun={run} error={error} backendDown={backendDown} />}
         {step === "processing" && <ProcessingPage job={job} uploadPct={uploadPct} error={error} onBack={reset} />}
-        {step === "results" && job?.report && <ResultsPage report={job.report} onNew={reset} />}
+        {step === "results" && report && <ResultsPage report={report} onNew={reset} jobError={job?.status === "failed" ? job.error : null} stages={job?.stages} jobId={jobId} />}
       </main>
     </div>
   );

@@ -27,26 +27,30 @@ export default function UploadPage({ onRun, error, backendDown }) {
   const ready = ref.length && prod.length && !re && !pe;
 
   return (
-    <div className="page">
-      <section className="hero">
-        <div>
-          <span className="eyebrow">Data drift detection</span>
-          <h2>Catch the shift <span className="grad-text">before your model does.</span></h2>
-          <p className="muted lead-in">Upload the data your model was built on (reference) and the data it sees now (production). Each can be one ZIP or plain data files. DriftGuard checks that they fit the chosen type, then measures drift across tabular, text, image, time-series and audio data.</p>
-        </div>
-        <div className="hole" aria-hidden><div className="hole-core" /></div>
+    <div className="page page-fit">
+      <section className="upload-intro">
+        <span className="eyebrow">Data drift monitoring</span>
+        <h2>Check whether production data still matches your training data</h2>
+        <p className="muted lead-in">Upload a reference dataset and a production dataset. DriftGuard validates them, measures drift for tabular, text, image, time-series or audio data, and produces a report you can share.</p>
+        <ol className="how">
+          <li><strong>Choose</strong><span>the data type</span></li>
+          <li><strong>Upload</strong><span>reference and production data, as one ZIP or plain files</span></li>
+          <li><strong>Review</strong><span>drift scores, charts and an AI interpretation, then export a PDF</span></li>
+        </ol>
       </section>
-      {backendDown && <ErrorBanner title="Backend unreachable" message="Start the FastAPI server (see README) and reload this page." />}
-      <ErrorBanner message={error} />
-      <div className="card"><DatasetTypeSelector value={type} onChange={setType} /></div>
-      <div className="grid-2">
-        <FileField role="ref" title="Reference dataset" files={ref} onFiles={setRef} accept={accept} error={re} />
-        <FileField role="prod" title="Production dataset" files={prod} onFiles={setProd} accept={accept} error={pe} />
-      </div>
-      <div className="row">
-        <button className="btn btn-primary" disabled={!ready} onClick={() => onRun(type, ref, prod)}>Run analysis</button>
-        {!ready && <span className="muted">Choose a type and both datasets to continue.</span>}
-      </div>
+      <section className="upload-form">
+        {backendDown && <ErrorBanner title="Backend unreachable" message="Start the FastAPI server (see README) and reload this page." />}
+        <ErrorBanner message={error} />
+        <div className="card"><DatasetTypeSelector value={type} onChange={setType} /></div>
+        <div className="grid-2">
+          <FileField role="ref" title="Reference dataset" files={ref} onFiles={setRef} accept={accept} error={re} />
+          <FileField role="prod" title="Production dataset" files={prod} onFiles={setProd} accept={accept} error={pe} />
+        </div>
+        <div className="row">
+          <button className="btn btn-primary" disabled={!ready} onClick={() => onRun(type, ref, prod)}>Run analysis</button>
+          {!ready && <span className="muted">Choose a type and both datasets to continue.</span>}
+        </div>
+      </section>
     </div>
   );
 }

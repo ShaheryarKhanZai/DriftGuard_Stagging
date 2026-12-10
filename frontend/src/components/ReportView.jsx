@@ -8,13 +8,18 @@ import Severity from "./Severity.jsx";
 
 const TYPE_LABEL = { tabular: "Tabular", text: "Text", vision: "Computer Vision", timeseries: "Time Series", audio: "Audio" };
 
-function Section({ title, children }) {
+/** n is the section number shown in the printed report (the order of the printed document). */
+function Section({ n, cls, title, children }) {
   return (
-    <section className="card report-section">
-      <h3>{title}</h3>
+    <section className={`card report-section ${cls}`}>
+      <h3><span className="sec-n">{n}.</span>{title}</h3>
       {children}
     </section>
   );
+}
+
+function Kpi({ label, tone, children }) {
+  return <div className={`kpi ${tone || ""}`}><div className="kpi-label">{label}</div><div className="kpi-value">{children}</div></div>;
 }
 
 function DriftTypes({ items }) {
@@ -47,30 +52,46 @@ function Summary({ data }) {
   );
 }
 
-export default function ReportView({ report }) {
+export default function ReportView({ report, jobFailed, llmProgress }) {
   const d = report.drift || {};
   const o = d.overall || {};
   const ds = report.datasets;
+  const typeLabel = TYPE_LABEL[report.dataset_type] || report.dataset_type;
+  const when = new Date(report.generated_at).toLocaleString();
+  const feats = Array.isArray(d.features) ? d.features : [];
+  const flagged = feats.filter((f) => f && f.drift_detected === true).length;
+  const verdict = o.drift_detected === undefined ? "Not reported" : o.drift_detected ? "Drift detected" : "No drift detected";
   return (
     <article className="report">
+      <div className="print-only print-cover">
+        <div className="pc-brand">DriftGuard</div>
+        <h1>Data Drift Report</h1>
+        <div className="pc-sub">{typeLabel} dataset comparison</div>
+        <table className="pc-meta">
+          <tbody>
+            <tr><th>Report ID</th><td>{report.job_id}</td><th>Generated</th><td>{when}</td></tr>
+            <tr><th>Reference data</th><td>{ds.reference.file?.name} {ds.reference.file?.size_bytes ? `(${bytes(ds.reference.file.size_bytes)})` : ""}</td><th>Production data</th><td>{ds.production.file?.name} {ds.production.file?.size_bytes ? `(${bytes(ds.production.file.size_bytes)})` : ""}</td></tr>
+          </tbody>
+        </table>
+        <div className={`pc-verdict ${o.drift_detected ? "bad" : "good"}`}>
+          <strong>{verdict}</strong>
+          <span>Severity: {fmt(o.severity)}{o.score !== undefined ? ` · Drift score: ${fmt(o.score)}` : ""}{feats.length ? ` · ${flagged} of ${feats.length} features flagged` : ""}</span>
+        </div>
+      </div>
+
       <header className="report-head">
         <h2>Data drift report</h2>
-        <p className="muted">
-          {TYPE_LABEL[report.dataset_type] || report.dataset_type} · generated {new Date(report.generated_at).toLocaleString()} · job {report.job_id}
-        </p>
+        <p className="muted">{typeLabel} · generated {when} · report {report.job_id}</p>
       </header>
 
-      <Section title="Overall drift status">
-        <div className="status-row">
-          <div>
-            <div className="muted">Drift detected</div>
-            <div className={`big ${o.drift_detected ? "bad" : "good"}`}>{o.drift_detected === undefined ? "Not reported" : fmt(o.drift_detected)}</div>
-          </div>
-          <div>
-            <div className="muted">Severity</div>
-            <Severity value={o.severity} large />
-          </div>
-          {o.score !== undefined && <ScoreRing score={o.score} severity={o.severity} />}
+      <div className="report-grid">
+      <div className="report-main">
+      <Section n={1} cls="sec-overall" title="Overall drift status">
+        <div className="kpis">
+          <Kpi label="Drift detected" tone={o.drift_detected === undefined ? "" : o.drift_detected ? "bad" : "good"}>{o.drift_detected === undefined ? "Not reported" : fmt(o.drift_detected)}</Kpi>
+          <Kpi label="Severity"><Severity value={o.severity} large /></Kpi>
+          {feats.length > 0 && <Kpi label="Features flagged">{flagged}<span className="kpi-of"> of {feats.length}</span></Kpi>}
+          {o.score !== undefined && <Kpi label="Drift score"><ScoreRing score={o.score} severity={o.severity} /></Kpi>}
         </div>
         <Summary data={Object.fromEntries(Object.entries(o).filter(([k]) => !["drift_detected", "severity", "score", "score_definition"].includes(k)))} />
         {o.score_definition && <details className="def"><summary>How the score is defined</summary><p>{o.score_definition}</p></details>}
@@ -78,23 +99,19 @@ export default function ReportView({ report }) {
         {d.metadata?.method && <p className="def"><strong>Method:</strong> {d.metadata.method}</p>}
       </Section>
 
-      <Section title="Metrics">
+      <Section n={3} cls="sec-metrics" title="Metrics">
         <MetricsGrid metrics={d.metrics} />
       </Section>
 
-      <Section title="Feature-level findings">
+      <Section n={4} cls="sec-features" title="Feature-level findings">
         <FeatureTable features={d.features} />
       </Section>
 
-      <Section title="Visualizations">
+      <Section n={5} cls="sec-viz" title="Visualizations">
         <Charts distributions={d.distributions} timeseries={d.timeseries} charts={d.charts} plots={d.plots} />
       </Section>
 
-      <Section title="Interpretation, causes and recommendations">
-        <LlmPanel llm={report.llm} jobId={report.job_id} />
-      </Section>
-
-      <Section title="Dataset comparison">
+      <Section n={6} cls="sec-compare" title="Dataset comparison">
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Dataset</th><th>File</th><th>Size</th><th>Validation</th><th>Summary</th></tr></thead>
@@ -114,11 +131,19 @@ export default function ReportView({ report }) {
         <p>Compatibility: <strong className={report.compatibility.compatible ? "good" : "bad"}>{report.compatibility.compatible ? "Compatible" : "Incompatible"}</strong></p>
       </Section>
 
-      <Section title="Warnings and limitations">
+      </div>
+      <aside className="report-side">
+      <Section n={2} cls="sec-interp" title="Interpretation, causes and recommendations">
+        <LlmPanel llm={report.llm} jobId={report.job_id} jobFailed={jobFailed} progress={llmProgress} />
+      </Section>
+
+      <Section n={7} cls="sec-warn" title="Warnings and limitations">
         {report.warnings.length === 0 && report.limitations.length === 0 && <p className="muted">None reported.</p>}
         {report.warnings.length > 0 && (<><h4 className="sub">Warnings</h4><ul>{report.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></>)}
         {report.limitations.length > 0 && (<><h4 className="sub">Limitations</h4><ul>{report.limitations.map((w, i) => <li key={i}>{typeof w === "string" ? w : fmt(w)}</li>)}</ul></>)}
       </Section>
+      </aside>
+      </div>
     </article>
   );
 }

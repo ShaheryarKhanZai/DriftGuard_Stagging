@@ -98,3 +98,43 @@ def test_mock_mode_full_flow(monkeypatch):
     rep = c.get(f"/api/jobs/{jid}/report").json()
     assert rep["drift"]["features"] and rep["llm"]["status"] == "ok"
     assert any("MOCK" in w for w in rep["warnings"])
+
+
+def test_partial_report_is_available_before_llm_finishes(monkeypatch):
+    """Drift results must be published before the (slow) LLM step, with the LLM marked pending."""
+    from services import drift_service, pipeline
+    monkeypatch.setitem(drift_service.DRIFT_MODULES, "tabular", "models.drift_models.tabular_drift_nope")
+    monkeypatch.setenv("ENABLE_MOCK_RESULTS", "true")
+    seen = {}
+
+    def slow_llm(llm_input, settings):
+        jid = next(iter(pipeline._JOBS))
+        job = pipeline.get_job(jid)
+        seen["ready_during_llm"] = job["partial_ready"] and job["report"] is None
+        seen["partial"] = pipeline.get_partial(jid)
+        return {"status": "ok", "message": "", "interpretation": {
+            "overall_conclusion": "x", "drift_assessment": {"drift_detected": True, "severity": "low", "confidence": "low"}}}
+
+    monkeypatch.setattr(pipeline, "run_llm", slow_llm)
+    pipeline._JOBS.clear()
+    c = TestClient(create_app())
+    jid = _post(c).json()["job_id"]
+    assert seen["ready_during_llm"] is True
+    assert seen["partial"]["llm"]["status"] == "pending" and seen["partial"]["drift"]["features"]
+    assert not any("LLM interpretation not available" in w for w in seen["partial"]["warnings"])
+    assert "partial_report" not in c.get(f"/api/jobs/{jid}").json()
+    assert c.get(f"/api/jobs/{jid}/partial").json()["llm"]["status"] == "pending"
+    assert c.get(f"/api/jobs/{jid}/report").json()["llm"]["status"] == "ok"
+    assert c.get("/api/jobs/missing/partial").status_code == 404
+
+
+def test_stages_report_percent_and_weighted_progress(monkeypatch):
+    from services import drift_service, pipeline
+    monkeypatch.setitem(drift_service.DRIFT_MODULES, "tabular", "models.drift_models.tabular_drift_nope")
+    monkeypatch.setenv("ENABLE_MOCK_RESULTS", "true")
+    c = TestClient(create_app())
+    jid = _post(c).json()["job_id"]
+    job = c.get(f"/api/jobs/{jid}").json()
+    assert all(st["percent"] == 100 for st in job["stages"]) and job["progress"] == 100
+    assert {st["key"] for st in job["stages"] if st["estimated"]} == {"drift", "llm"}
+    assert sum(pipeline.WEIGHTS.values()) == 100

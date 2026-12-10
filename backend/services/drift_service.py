@@ -62,10 +62,12 @@ def normalize_result(raw: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def publish_plots(plots: list, job_id: str, settings: Settings) -> list:
+def publish_plots(plots: list, job_id: str, settings: Settings, on_progress=None) -> list:
     """Copy plot image files into generated/<job_id>/ and attach a public URL."""
     published, out_dir = [], settings.generated_dir / job_id
     for i, p in enumerate(plots):
+        if on_progress:
+            on_progress(i, len(plots))
         if not isinstance(p, dict):
             continue
         item = {k: v for k, v in p.items() if k not in ("path",)}

@@ -43,6 +43,7 @@ class JobStatus(BaseModel):
     validation: Optional[Dict[str, Any]] = None
     error: Optional[JobError] = None
     report: Optional[Dict[str, Any]] = None
+    partial_ready: bool = False
     created_at: str
 
 

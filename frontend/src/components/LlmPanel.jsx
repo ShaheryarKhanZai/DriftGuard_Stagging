@@ -12,8 +12,22 @@ function List({ title, items }) {
   );
 }
 
-export default function LlmPanel({ llm, jobId }) {
+export default function LlmPanel({ llm, jobId, jobFailed, progress }) {
   if (!llm) return null;
+  if (llm.status === "pending") {
+    if (jobFailed) return <div className="banner banner-warn"><strong>No interpretation</strong><p>The analysis stopped before the interpretation was produced.</p></div>;
+    return (
+      <div className="llm-pending" role="status" aria-live="polite">
+        <div className="row row-between">
+          <span className="row"><span className="spinner" aria-hidden /><strong>Generating interpretation…</strong></span>
+          {progress && <span className="muted small">{progress.percent}% est.{progress.elapsed !== null ? ` · ${progress.elapsed}s` : ""}</span>}
+        </div>
+        {progress && <div className="st-bar"><i style={{ width: `${progress.percent}%` }} /></div>}
+        <p className="muted small">The language model is reading the drift results. Everything else in this report is ready. The percentage is an estimate.</p>
+        <div className="skel-lines" aria-hidden><i /><i /><i /><i /></div>
+      </div>
+    );
+  }
   if (llm.status !== "ok" || !llm.interpretation) {
     const title = { unavailable: "Interpreter not installed", invalid_response: "Interpreter returned an invalid response", failed: "Interpreter failed" }[llm.status] || "No interpretation";
     return (

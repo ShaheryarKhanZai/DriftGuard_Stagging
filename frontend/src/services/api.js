@@ -17,6 +17,8 @@ async function handle(res) {
 export const getHealth = () => fetch(`${BASE}/api/health`).then(handle);
 export const getDatasetTypes = () => fetch(`${BASE}/api/dataset-types`).then(handle);
 export const getJob = (id) => fetch(`${BASE}/api/jobs/${id}`).then(handle);
+/** Drift results without the LLM part. Ready before the job completes. */
+export const getPartial = (id) => fetch(`${BASE}/api/jobs/${id}/partial`).then(handle);
 
 /** Upload both ZIPs with progress. Resolves to { job_id }. */
 export function createJob(datasetType, reference, production, onProgress) {
